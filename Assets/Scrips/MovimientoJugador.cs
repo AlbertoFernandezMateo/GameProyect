@@ -16,6 +16,8 @@ public class MovimientoJugador : MonoBehaviour
     [SerializeField] private InputActionReference actionSaltar;
     public float fuerzaImpulso = 8f; // fuerza aplicada al saltar
     [SerializeField] private LayerMask capaSuelo;
+    [SerializeField] private Transform spawnPoint;
+
 
 
 
@@ -159,6 +161,19 @@ public class MovimientoJugador : MonoBehaviour
             renderizador.flipX = true;
         }
 
+    }
+
+    public void ReaparecerJugador()
+    {
+
+        if (spawnPoint == null)
+        {
+            Debug.LogError("El spawnpoint no puede ser nulo",this);
+            enabled = false;
+            return;
+        }
+        fisica.position = (Vector2)spawnPoint.position; //manda al jugador al spawnpoint
+        fisica.linearVelocity = Vector2.zero; //si estaba andando le pone la velocidad a 0
     }
 
 
