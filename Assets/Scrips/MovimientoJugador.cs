@@ -33,6 +33,27 @@ public class MovimientoJugador : MonoBehaviour
     public float longitudRaycast = 1.2f;
     private float umbralCarrera = 0.1f;
 
+    [Header("Puntuacion")]
+    [SerializeField] private int puntos = 0;
+
+    [Header("Salud")]
+
+    [SerializeField] private int vidas = 3;
+    public int Vidas => vidas; //esto es basicamente un get
+    private Color colorOriginal;
+    private bool vulnerable = true;
+    [SerializeField, Min(0.01f)] private float segundosInvulnerable = 1f;
+
+    [Header("Tiempo")]
+
+    private float tiempoInicio;
+    private float tiempoReal;
+    [SerializeField] private int tiempoEmpleado;
+    [SerializeField, Min(1)] private int tiempoLimite = 100;
+
+
+
+
     private void Awake() //se ejecuta antes que el start y se ejecuta aunque no este activo
     {
         //Detengo el componente Rigitbody del player para modificar posteriormente su linearvelocity
@@ -43,17 +64,44 @@ public class MovimientoJugador : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        
+        if (renderizador != null)
+        {
+            colorOriginal = renderizador.color;
+        } else
+        {
+            Debug.LogError("El jugador no tiene asignado un renderizador");
+        }
+
+        tiempoInicio = Time.time;
+
     }
 
     // Update is called once per frame
     void Update()
     {
         entradaX = actionMover.action.ReadValue<Vector2>();
+        SaltoJugador();
+        AnimarJugador();
+        ComprobarFinJuegoTiempo();
+        
+    }
+    private void ComprobarFinJuegoTiempo()
+    {
+        tiempoReal = Time.time - tiempoInicio;
+        tiempoEmpleado = Mathf.FloorToInt(tiempoReal);
 
+        if (tiempoEmpleado >= tiempoLimite)
+        {
+            FinJuego();
+            return;
+        }
+    }
+
+    private void SaltoJugador()
+    {
         RaycastHit2D hit = Physics2D.Raycast(transform.position, Vector2.down, longitudRaycast, capaSuelo);
 
-         estaTocandoSuelo = hit.collider != null;
+        estaTocandoSuelo = hit.collider != null;
 
         Color colorRayo = estaTocandoSuelo ? Color.green : Color.red; //Si esta tocando suelo es verde y si no toca suelo es rojo
 
@@ -63,8 +111,6 @@ public class MovimientoJugador : MonoBehaviour
         {
             pendienteSalto = true;
         }
-        AnimarJugador();
-        
     }
 
     private void AnimarJugador()
@@ -129,6 +175,12 @@ public class MovimientoJugador : MonoBehaviour
 
     private void FixedUpdate()
     {
+        OrientarSprite();
+        MoverJugador();
+    }
+
+    public void MoverJugador()
+    {
         fisica.linearVelocity = new Vector2(entradaX.x * velocity, fisica.linearVelocity.y); // lo movemos en esta direccion a una determinada velocidad
 
         if (pendienteSalto)
@@ -137,11 +189,6 @@ public class MovimientoJugador : MonoBehaviour
         }
 
         pendienteSalto = false;
-
-
-        OrientarSprite();
-
-
 
     }
     private void OrientarSprite()
@@ -174,6 +221,44 @@ public class MovimientoJugador : MonoBehaviour
         }
         fisica.position = (Vector2)spawnPoint.position; //manda al jugador al spawnpoint
         fisica.linearVelocity = Vector2.zero; //si estaba andando le pone la velocidad a 0
+    }
+
+    public void IncrementarPuntos(int cantidad)
+    {
+        if (cantidad <= 0) return;
+        puntos += cantidad;
+    }
+
+    public void QuitarVida()
+    {
+        if (!vulnerable) return;
+        vidas--;
+        vulnerable = false;
+
+        if (renderizador != null)
+        {
+            renderizador.color = Color.red;
+        }
+
+        if (Vidas <= 0)
+        {
+            FinJuego();
+            return;
+        }
+        Invoke(nameof(HacerVulnerable), segundosInvulnerable);
+
+    }
+
+    private void HacerVulnerable()
+    {
+        vulnerable = true;
+        if (renderizador != null)
+            renderizador.color = colorOriginal;
+    }
+    private void FinJuego()
+    {
+        Debug.Log("Juego Finalizado.");
+        gameObject.SetActive(false);
     }
 
 

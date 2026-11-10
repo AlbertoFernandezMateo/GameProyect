@@ -117,7 +117,7 @@ public class ControlEnemigoVertical : MonoBehaviour
         if (!colision.gameObject.CompareTag("Player")) return; //una vez colisione el jugador con el enemigo se ira al metodo ReaparecerJugador
         if (colision.gameObject.TryGetComponent(out MovimientoJugador jugador))
         {
-            jugador.ReaparecerJugador();
+            jugador.QuitarVida();
         }
         else
         {
