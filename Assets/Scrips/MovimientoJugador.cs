@@ -1,4 +1,5 @@
 using System;
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
@@ -45,13 +46,15 @@ public class MovimientoJugador : MonoBehaviour
     [SerializeField, Min(0.01f)] private float segundosInvulnerable = 1f;
 
     [Header("Tiempo")]
-
-    private float tiempoInicio;
-    private float tiempoReal;
     [SerializeField] private int tiempoEmpleado;
     [SerializeField, Min(1)] private int tiempoLimite = 100;
 
+    private float tiempoInicio;
+    private float tiempoReal;
 
+    [Header("Canvas")]
+    [SerializeField] private Canvas canvasInterfaz;
+    private ControlHUD hud;
 
 
     private void Awake() //se ejecuta antes que el start y se ejecuta aunque no este activo
@@ -73,6 +76,7 @@ public class MovimientoJugador : MonoBehaviour
         }
 
         tiempoInicio = Time.time;
+        InicializaHud();
 
     }
 
@@ -85,10 +89,32 @@ public class MovimientoJugador : MonoBehaviour
         ComprobarFinJuegoTiempo();
         
     }
+
+    private void InicializaHud()
+    {
+        if (canvasInterfaz != null)
+        {
+            hud = canvasInterfaz.GetComponent<ControlHUD>();
+        } else
+        {
+            Debug.LogError("Asigna el objeto Canvas con el componente ControlHUD al atributo Canvas del Jugador.");
+        }
+        if (hud != null)
+        {
+            hud.SetVidas(vidas);
+            hud.SetTiempo(tiempoLimite);
+            hud.SetPowerUp(GameObject.FindGameObjectsWithTag("PowerUp").Length);
+        } else
+        {
+            Debug.LogError("Asigna el objeto Canvas con el componente ControlHUD al atributo Canvas del Jugador.");
+        }
+    }
     private void ComprobarFinJuegoTiempo()
     {
         tiempoReal = Time.time - tiempoInicio;
         tiempoEmpleado = Mathf.FloorToInt(tiempoReal);
+        int segundosRestantes = Mathf.CeilToInt(tiempoLimite - tiempoReal);
+        hud.SetTiempo(segundosRestantes);
 
         if (tiempoEmpleado >= tiempoLimite)
         {
@@ -227,12 +253,14 @@ public class MovimientoJugador : MonoBehaviour
     {
         if (cantidad <= 0) return;
         puntos += cantidad;
+        hud.SetPowerUp(GameObject.FindGameObjectsWithTag("PowerUp").Length - 1);
     }
 
     public void QuitarVida()
     {
         if (!vulnerable) return;
         vidas--;
+        hud.SetVidas(vidas);
         vulnerable = false;
 
         if (renderizador != null)
