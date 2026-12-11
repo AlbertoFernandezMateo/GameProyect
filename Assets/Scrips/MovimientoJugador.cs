@@ -3,6 +3,7 @@ using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 [RequireComponent(typeof(Rigidbody2D))]
 public class MovimientoJugador : MonoBehaviour
 {
@@ -56,6 +57,16 @@ public class MovimientoJugador : MonoBehaviour
     [SerializeField] private Canvas canvasInterfaz;
     private ControlHUD hud;
 
+    private ControlDatosJuego controlDatosJuego;
+
+    [Header("Audio")]
+    [SerializeField] private AudioClip sonidoSalto;
+    [SerializeField] private AudioClip sonidoVidas;
+
+    
+
+    private AudioSource sonido;
+
 
     private void Awake() //se ejecuta antes que el start y se ejecuta aunque no este activo
     {
@@ -76,6 +87,16 @@ public class MovimientoJugador : MonoBehaviour
         }
 
         tiempoInicio = Time.time;
+
+        controlDatosJuego = ControlDatosJuego.Instancia;
+        if (controlDatosJuego == null)
+        {
+            Debug.LogError("Añada Datos juego al nivel");
+        }
+        else { 
+            controlDatosJuego.ReiniciarPartido();
+        }
+
         InicializaHud();
 
     }
@@ -113,7 +134,7 @@ public class MovimientoJugador : MonoBehaviour
     {
         tiempoReal = Time.time - tiempoInicio;
         tiempoEmpleado = Mathf.FloorToInt(tiempoReal);
-        int segundosRestantes = Mathf.CeilToInt(tiempoLimite - tiempoReal);
+        int segundosRestantes = Mathf.CeilToInt(Mathf.Max(0,tiempoLimite - tiempoReal));
         hud.SetTiempo(segundosRestantes);
 
         if (tiempoEmpleado >= tiempoLimite)
@@ -212,7 +233,9 @@ public class MovimientoJugador : MonoBehaviour
         if (pendienteSalto)
         {
             fisica.AddForce(Vector2.up * fuerzaImpulso, ForceMode2D.Impulse); //multiplicamos el vector2.up (es automaticamente (0,1) por la fuerza de impulso
+            
         }
+        
 
         pendienteSalto = false;
 
@@ -260,6 +283,13 @@ public class MovimientoJugador : MonoBehaviour
     {
         if (!vulnerable) return;
         vidas--;
+
+        if (sonidoVidas != null &&  sonido != null)
+        {
+            sonido.PlayOneShot(sonidoVidas);
+
+        }
+
         hud.SetVidas(vidas);
         vulnerable = false;
 
@@ -285,8 +315,24 @@ public class MovimientoJugador : MonoBehaviour
     }
     private void FinJuego()
     {
-        Debug.Log("Juego Finalizado.");
-        gameObject.SetActive(false);
+       if (controlDatosJuego == null)
+        {
+            Debug.LogError("Falta el objeto Control Datos Juego para poder guardar el resultado de la partida", this);
+            return;
+        }
+        controlDatosJuego.GuardarResultado(false, 0);
+        SceneManager.LoadScene("FinNivel");
+    }
+
+    public void Victoria()
+    {
+        puntos = vidas * 100 + Mathf.Max(0, tiempoLimite - tiempoEmpleado);
+        pendienteSalto = false;
+        fisica.linearVelocity = Vector2.zero;
+
+        controlDatosJuego.GuardarResultado(true, puntos);
+        SceneManager.LoadScene("FinNivel");
+
     }
 
 

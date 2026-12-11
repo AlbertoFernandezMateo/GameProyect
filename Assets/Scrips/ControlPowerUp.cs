@@ -4,6 +4,8 @@ public class ControlPowerUp : MonoBehaviour
 {
     private ControlHUD hud;
     [SerializeField] private int puntos = 0;
+    [SerializeField] private AudioClip recogerSonido;
+
 
 
     [SerializeField, Range(1, 10)] private int cantidad = 2;
@@ -14,7 +16,20 @@ public class ControlPowerUp : MonoBehaviour
         if(collision.gameObject.TryGetComponent(out MovimientoJugador jugador))
         {
             jugador.IncrementarPuntos(cantidad);
+            bool esUltimo = GameObject.FindGameObjectsWithTag("PowerUp").Length == 1;
+            AudioSource audioJugador = jugador.GetComponent<AudioSource>();
+            if(recogerSonido != null && audioJugador  != null)
+            {
+                audioJugador.PlayOneShot(recogerSonido);
+
+            }
             Destroy(gameObject);
+
+
+
+            if (esUltimo) {
+                jugador.Victoria();
+            }
 
         }
         else
