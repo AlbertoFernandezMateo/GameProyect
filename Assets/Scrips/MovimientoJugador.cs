@@ -1,32 +1,32 @@
 using System;
+using System.Collections;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
+
 [RequireComponent(typeof(Rigidbody2D))]
 public class MovimientoJugador : MonoBehaviour
 {
-
     [Header("Movimiento")]
     public float velocity;
 
-    [SerializeField]private InputActionReference actionMover;
+    [SerializeField] private InputActionReference actionMover;
 
     [Header("Salto")]
-
     [SerializeField] private InputActionReference actionSaltar;
-    public float fuerzaImpulso = 8f; // fuerza aplicada al saltar
+    public float fuerzaImpulso = 8f;
+    [SerializeField] private float fuerzaSaltoTemporal = 10f;
+    [SerializeField] private float duracionSaltoTemporal = 10f;
     [SerializeField] private LayerMask capaSuelo;
     [SerializeField] private Transform spawnPoint;
 
+    private float fuerzaImpulsoOriginal;
+    private Coroutine rutinaSaltoTemporal;
 
-
-
-
-    private Rigidbody2D fisica; //Accedo a rigidbody y se si se ha pulsado una tecla 
+    private Rigidbody2D fisica;
     private SpriteRenderer renderizador;
-
     private Animator animador;
 
     private Vector2 entradaX;
@@ -39,9 +39,8 @@ public class MovimientoJugador : MonoBehaviour
     [SerializeField] private int puntos = 0;
 
     [Header("Salud")]
-
     [SerializeField] private int vidas = 3;
-    public int Vidas => vidas; //esto es basicamente un get
+    public int Vidas => vidas;
     private Color colorOriginal;
     private bool vulnerable = true;
     [SerializeField, Min(0.01f)] private float segundosInvulnerable = 1f;
@@ -63,25 +62,23 @@ public class MovimientoJugador : MonoBehaviour
     [SerializeField] private AudioClip sonidoSalto;
     [SerializeField] private AudioClip sonidoVidas;
 
-    
-
     private AudioSource sonido;
 
-
-    private void Awake() //se ejecuta antes que el start y se ejecuta aunque no este activo
+    private void Awake()
     {
-        //Detengo el componente Rigitbody del player para modificar posteriormente su linearvelocity
         fisica = GetComponent<Rigidbody2D>();
         renderizador = GetComponent<SpriteRenderer>();
         animador = GetComponent<Animator>();
+        fuerzaImpulsoOriginal = fuerzaImpulso;
     }
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+
     void Start()
     {
         if (renderizador != null)
         {
             colorOriginal = renderizador.color;
-        } else
+        }
+        else
         {
             Debug.LogError("El jugador no tiene asignado un renderizador");
         }
@@ -93,22 +90,20 @@ public class MovimientoJugador : MonoBehaviour
         {
             Debug.LogError("Añada Datos juego al nivel");
         }
-        else { 
+        else
+        {
             controlDatosJuego.ReiniciarPartido();
         }
 
         InicializaHud();
-
     }
 
-    // Update is called once per frame
     void Update()
     {
         entradaX = actionMover.action.ReadValue<Vector2>();
         SaltoJugador();
         AnimarJugador();
         ComprobarFinJuegoTiempo();
-        
     }
 
     private void InicializaHud()
@@ -116,25 +111,29 @@ public class MovimientoJugador : MonoBehaviour
         if (canvasInterfaz != null)
         {
             hud = canvasInterfaz.GetComponent<ControlHUD>();
-        } else
+        }
+        else
         {
             Debug.LogError("Asigna el objeto Canvas con el componente ControlHUD al atributo Canvas del Jugador.");
         }
+
         if (hud != null)
         {
             hud.SetVidas(vidas);
             hud.SetTiempo(tiempoLimite);
             hud.SetPowerUp(GameObject.FindGameObjectsWithTag("PowerUp").Length);
-        } else
+        }
+        else
         {
             Debug.LogError("Asigna el objeto Canvas con el componente ControlHUD al atributo Canvas del Jugador.");
         }
     }
+
     private void ComprobarFinJuegoTiempo()
     {
         tiempoReal = Time.time - tiempoInicio;
         tiempoEmpleado = Mathf.FloorToInt(tiempoReal);
-        int segundosRestantes = Mathf.CeilToInt(Mathf.Max(0,tiempoLimite - tiempoReal));
+        int segundosRestantes = Mathf.CeilToInt(Mathf.Max(0, tiempoLimite - tiempoReal));
         hud.SetTiempo(segundosRestantes);
 
         if (tiempoEmpleado >= tiempoLimite)
@@ -150,11 +149,10 @@ public class MovimientoJugador : MonoBehaviour
 
         estaTocandoSuelo = hit.collider != null;
 
-        Color colorRayo = estaTocandoSuelo ? Color.green : Color.red; //Si esta tocando suelo es verde y si no toca suelo es rojo
-
+        Color colorRayo = estaTocandoSuelo ? Color.green : Color.red;
         Debug.DrawRay(transform.position, Vector2.down * longitudRaycast, colorRayo);
 
-        if (actionSaltar.action.WasPressedThisFrame() && estaTocandoSuelo) //devuelve un true si se pulsa el boton espacio
+        if (actionSaltar.action.WasPressedThisFrame() && estaTocandoSuelo)
         {
             pendienteSalto = true;
         }
@@ -162,11 +160,12 @@ public class MovimientoJugador : MonoBehaviour
 
     private void AnimarJugador()
     {
-        if (animador == null) //ponemos que no pueda ser nulo
+        if (animador == null)
         {
             return;
         }
-        if (!estaTocandoSuelo) //si no toca suelo ejecuta la animacion de saltar
+
+        if (!estaTocandoSuelo)
         {
             animador.Play("JugadorSaltando");
         }
@@ -174,13 +173,14 @@ public class MovimientoJugador : MonoBehaviour
         {
             animador.Play("JugadorCorriendo");
         }
-        else 
+        else
+        {
             animador.Play("JugadorParado");
+        }
     }
 
     private void OnEnable()
     {
-        //MOVER
         if ((actionMover == null) || actionMover.action == null)
         {
             Debug.LogError("Asigna Mapa de acción Jugador/Mover en AccionMover");
@@ -189,7 +189,6 @@ public class MovimientoJugador : MonoBehaviour
         }
         actionMover.action.Enable();
 
-        //SALTAR
         if ((actionSaltar == null) || actionSaltar.action == null)
         {
             Debug.LogError("Asigna Mapa de acción Jugador/Saltar en AccionSaltar");
@@ -197,23 +196,15 @@ public class MovimientoJugador : MonoBehaviour
             return;
         }
         actionSaltar.action.Enable();
-
-
-
     }
 
     private void OnDisable()
     {
-
-
-        //MOVER
         if (actionMover != null && actionMover.action != null)
         {
             actionMover.action.Disable();
         }
 
-
-        //SALTAR
         if (actionSaltar != null && actionSaltar.action != null)
         {
             actionSaltar.action.Disable();
@@ -228,66 +219,94 @@ public class MovimientoJugador : MonoBehaviour
 
     public void MoverJugador()
     {
-        fisica.linearVelocity = new Vector2(entradaX.x * velocity, fisica.linearVelocity.y); // lo movemos en esta direccion a una determinada velocidad
+        fisica.linearVelocity = new Vector2(entradaX.x * velocity, fisica.linearVelocity.y);
 
         if (pendienteSalto)
         {
-            fisica.AddForce(Vector2.up * fuerzaImpulso, ForceMode2D.Impulse); //multiplicamos el vector2.up (es automaticamente (0,1) por la fuerza de impulso
-            
+            fisica.AddForce(Vector2.up * fuerzaImpulso, ForceMode2D.Impulse);
         }
-        
 
         pendienteSalto = false;
-
     }
+
     private void OrientarSprite()
     {
         if (renderizador == null)
         {
             return;
         }
-            
+
         if (fisica.linearVelocity.x > 0)
         {
             renderizador.flipX = false;
-
         }
         else if (fisica.linearVelocity.x < 0)
         {
             renderizador.flipX = true;
         }
-
     }
 
     public void ReaparecerJugador()
     {
-
         if (spawnPoint == null)
         {
-            Debug.LogError("El spawnpoint no puede ser nulo",this);
+            Debug.LogError("El spawnpoint no puede ser nulo", this);
             enabled = false;
             return;
         }
-        fisica.position = (Vector2)spawnPoint.position; //manda al jugador al spawnpoint
-        fisica.linearVelocity = Vector2.zero; //si estaba andando le pone la velocidad a 0
+
+        fisica.position = (Vector2)spawnPoint.position;
+        fisica.linearVelocity = Vector2.zero;
     }
 
     public void IncrementarPuntos(int cantidad)
     {
         if (cantidad <= 0) return;
+
         puntos += cantidad;
         hud.SetPowerUp(GameObject.FindGameObjectsWithTag("PowerUp").Length - 1);
+    }
+
+    public void ActivarSaltoTemporal()
+    {
+        if (rutinaSaltoTemporal != null)
+        {
+            StopCoroutine(rutinaSaltoTemporal);
+        }
+
+        rutinaSaltoTemporal = StartCoroutine(AumentarSaltoTemporal());
+    }
+
+    private IEnumerator AumentarSaltoTemporal()
+    {
+        fuerzaImpulso = fuerzaSaltoTemporal;
+
+        yield return new WaitForSeconds(duracionSaltoTemporal);
+
+        fuerzaImpulso = fuerzaImpulsoOriginal;
+        rutinaSaltoTemporal = null;
+    }
+    public void Morir()
+    {
+        vidas = 0;
+
+        if (hud != null)
+        {
+            hud.SetVidas(vidas);
+        }
+
+        FinJuego();
     }
 
     public void QuitarVida()
     {
         if (!vulnerable) return;
+
         vidas--;
 
-        if (sonidoVidas != null &&  sonido != null)
+        if (sonidoVidas != null && sonido != null)
         {
             sonido.PlayOneShot(sonidoVidas);
-
         }
 
         hud.SetVidas(vidas);
@@ -303,24 +322,29 @@ public class MovimientoJugador : MonoBehaviour
             FinJuego();
             return;
         }
-        Invoke(nameof(HacerVulnerable), segundosInvulnerable);
 
+        Invoke(nameof(HacerVulnerable), segundosInvulnerable);
     }
 
     private void HacerVulnerable()
     {
         vulnerable = true;
+
         if (renderizador != null)
             renderizador.color = colorOriginal;
     }
+
     private void FinJuego()
     {
-       if (controlDatosJuego == null)
+        if (controlDatosJuego != null)
         {
-            Debug.LogError("Falta el objeto Control Datos Juego para poder guardar el resultado de la partida", this);
-            return;
+            controlDatosJuego.GuardarResultado(false, 0);
         }
-        controlDatosJuego.GuardarResultado(false, 0);
+        else
+        {
+            Debug.LogError("Falta el objeto Control Datos Juego para guardar el resultado.");
+        }
+
         SceneManager.LoadScene("FinNivel");
     }
 
@@ -332,8 +356,5 @@ public class MovimientoJugador : MonoBehaviour
 
         controlDatosJuego.GuardarResultado(true, puntos);
         SceneManager.LoadScene("FinNivel");
-
     }
-
-
 }

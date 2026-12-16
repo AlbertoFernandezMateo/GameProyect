@@ -17,5 +17,17 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_2DAdventureGame/Tutorial_Demo/Demo_Scenes/Final/SugarLand_Example_Scene.unity
     guid: a86a62f58fa7649af9958b6c53bc8d28
+  - enabled: 1
+    path: Assets/Scenes/Nivel1.unity
+    guid: d0bbb2f3268fa4f4680ac0fb9b6644af
+  - enabled: 1
+    path: Assets/Scenes/Creditos.unity
+    guid: 299dd65b224dfcb41a27cad73e2d5a01
+  - enabled: 1
+    path: Assets/Scenes/FinNivel.unity
+    guid: 6d8a2cffa5f297f47b6924e37dccb192
+  - enabled: 1
+    path: Assets/Scenes/Menu.unity
+    guid: 2c203b9d39ef63d4a8f0fa80e3e3ee9c
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0
